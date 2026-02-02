@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دائرة الثقة - نسخة الصوت</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #0b141d; color: white; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .box { width: 85%; max-width: 350px; text-align: center; background: #162431; padding: 25px; border-radius: 25px; border: 2px solid #3498db; position: relative; z-index: 2; }
+        .card { min-height: 250px; background: #1c2d3e; border: 2px dashed #3498db; border-radius: 20px; margin: 20px 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; cursor: pointer; }
+        button { background: #3498db; color: white; border: none; padding: 15px; width: 100%; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .hidden { display: none !important; }
+        .danger { color: #e74c3c !important; }
+        #timer { font-size: 70px; font-weight: 900; color: #e74c3c; margin: 10px; }
+        .flash-red { animation: flashBg 0.2s infinite; }
+        @keyframes flashBg { 50% { background-color: #ff0000; } }
+    </style>
+</head>
+<body>
+
+    <div id="s1" class="box">
+        <h2 style="color:#3498db">دائرة الثقة ⭕</h2>
+        <p>عدد اللاعبين:</p>
+        <input type="number" id="total" value="4" style="width: 70px; padding: 10px; font-size: 20px; text-align: center; border-radius: 8px; margin-bottom: 20px;">
+        <button onclick="start()">ابدأ التوزيع 💣</button>
+    </div>
+
+    <div id="s2" class="box hidden">
+        <h3 id="pNum" style="color:#7f8c8d">اللاعب رقم 1</h3>
+        <div class="card" onclick="reveal()">
+            <div id="cover"><span>🔒</span><p>اضغط سراً</p></div>
+            <div id="safe" class="hidden"><span style="font-size:50px">🛡️</span><p>أنت بريء</p></div>
+            <div id="evil" class="hidden"><span style="font-size:50px">😈</span><p class="danger">أنت الغدار!</p></div>
+        </div>
+        <button id="btnN" class="hidden" onclick="next()">التالي</button>
+        <button id="btnG" class="hidden" onclick="bombTime()" style="background:#e74c3c">ابدأ المهمة 🚀</button>
+    </div>
+
+    <div id="s3" class="box hidden">
+        <h2 class="danger">🤫 غمضوا عيونكم!</h2>
+        <div id="timer">15</div>
+        <p>يا غدار حط الجوال عند الضحية وارجع!</p>
+    </div>
+
+    <div id="s4" class="box hidden">
+        <div class="card" onclick="boom()">
+            <div id="vCover"><span>👀</span><p>فتحوا عيونكم!<br>اللي لقى الجوال يضغط</p></div>
+            <div id="vMsg" class="hidden">
+                <span style="font-size:60px">💥</span>
+                <p class="danger" style="font-size:24px">أنت عندك القنبلة!<br>حاول تعرف الوصخ اللي حطها لك</p>
+            </div>
+        </div>
+        <button class="hidden" id="btnR" onclick="re()">لعبة جديدة 🔄</button>
+    </div>
+
+    <script>
+        let ps = [], cur = 0, rev = false;
+        let audioCtx;
+
+        // تجهيز نظام الصوت (لازم بضغطة زر من المستخدم)
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        // وظيفة إصدار صوت التنبيه (Beep)
+        function playExplosionSound() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square'; // صوت خشن يشبه القنبلة
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime); // تردد منخفض
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 2);
+        }
+
+        function start() {
+            initAudio(); // تفعيل الصوت هنا
+            let n = parseInt(document.getElementById('total').value);
+            ps = new Array(n).fill(0); ps[Math.floor(Math.random()*n)] = 1;
+            document.getElementById('s1').classList.add('hidden');
+            document.getElementById('s2').classList.remove('hidden');
+        }
+
+        function reveal() {
+            if(rev) return;
+            document.getElementById('cover').classList.add('hidden');
+            if(ps[cur] == 1) {
+                document.getElementById('evil').classList.remove('hidden');
+                document.getElementById('btnG').classList.remove('hidden');
+            } else {
+                document.getElementById('safe').classList.remove('hidden');
+                document.getElementById('btnN').classList.remove('hidden');
+            }
+            rev = true;
+        }
+
+        function next() {
+            cur++; rev = false;
+            document.getElementById('pNum').innerText = "اللاعب رقم " + (cur+1);
+            document.getElementById('cover').classList.remove('hidden');
+            document.getElementById('safe').classList.add('hidden');
+            document.getElementById('btnN').classList.add('hidden');
+        }
+
+        function bombTime() {
+            document.getElementById('s2').classList.add('hidden');
+            document.getElementById('s3').classList.remove('hidden');
+            let t = 15;
+            let iv = setInterval(() => {
+                t--; document.getElementById('timer').innerText = t;
+                if(t <= 0) {
+                    clearInterval(iv);
+                    playExplosionSound(); // تشغيل الصوت فوراً
+                    document.body.classList.add('flash-red'); // وميض أحمر
+                    setTimeout(() => {
+                        document.body.classList.remove('flash-red');
+                        document.getElementById('s3').classList.add('hidden');
+                        document.getElementById('s4').classList.remove('hidden');
+                    }, 1500);
+                }
+            }, 1000);
+        }
+
+        function boom() {
+            document.getElementById('vCover').classList.add('hidden');
+            document.getElementById('vMsg').classList.remove('hidden');
+            document.getElementById('btnR').classList.remove('hidden');
+        }
+
+        function re() {
+            location.replace(location.href);
+        }
+    </script>
+</body>
+</html>
